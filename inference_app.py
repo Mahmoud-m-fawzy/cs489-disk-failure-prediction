@@ -12,6 +12,8 @@ behind an Application Load Balancer and Auto Scaling Group.
   Amazon CloudWatch Metrics.
 """
 
+from __future__ import annotations
+
 import argparse
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
