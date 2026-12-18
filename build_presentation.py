@@ -300,7 +300,7 @@ def main():
         "Custom Multi-AZ VPC (B5)",
         [
             ("Public Subnets (2 AZs)", "10.0.0.0/24 (1a) & 10.0.2.0/24 (1b) host internet-facing ALB & NAT Gateway via IGW."),
-            ("Private Subnets (2 AZs)", "10.0.1.0/24 (1a) & 10.0.3.0/24 (1b) isolate EC2 batch & ASG predictor nodes."),
+            ("Private Subnets (2 AZs)", "10.0.1.0/24 (1a) & 10.0.3.0/24 (1b) isolate the ASG predictor nodes (batch trainer ran in the Lab-provided VPC)."),
             ("Chained Security Groups", "ALB SG opens TCP 80; EC2 SG allows TCP 8080 only from ALB SG + S3 Gateway VPC Endpoint."),
         ],
         accent_color=GREEN,
@@ -504,4 +504,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+
 

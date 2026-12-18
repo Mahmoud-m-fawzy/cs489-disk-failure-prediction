@@ -131,7 +131,7 @@ def build_diagram(out_paths):
                lw=1.3, ls="--", center_title=True, fontsize=9.8, title_pad_y=0.14)
 
     # 4. Custom VPC spanning AZ A and AZ B
-    draw_group(ax, 2.58, 1.16, 10.58, 7.56, "VPC: 10.0.0.0/16 (cs489-phase2-vpc)", "#248814",
+    draw_group(ax, 2.58, 2.92, 10.58, 5.80, "VPC: 10.0.0.0/16 (cs489-phase2-vpc)", "#248814",
                badge_color="#248814", badge_symbol="VPC", lw=1.8, fontsize=9.8)
 
     # Internet Gateway on VPC top border (centered cleanly in the gap between AZ A and AZ B)
@@ -154,9 +154,9 @@ def build_diagram(out_paths):
     draw_icon(ax, 8.00, 6.98, "#8C4FFF", "circle", "ALB", "Application\nLoad Balancer", "HTTP :80", fontsize=8.0)
 
     # Private Subnet 1 (AZ A) & Private Subnet 2 (AZ B)
-    draw_group(ax, 2.94, 1.38, 3.78, 4.58, "Private subnet 1: 10.0.1.0/24", "#00A4A6",
+    draw_group(ax, 2.94, 3.10, 3.78, 2.86, "Private subnet 1: 10.0.1.0/24", "#00A4A6",
                badge_color="#147EBA", badge_lock="closed", fill="#E9F4FA", lw=0.9, title_color="#147EBA", fontsize=8.9)
-    draw_group(ax, 9.26, 1.38, 3.52, 4.58, "Private subnet 2: 10.0.3.0/24", "#00A4A6",
+    draw_group(ax, 9.26, 3.10, 3.52, 2.86, "Private subnet 2: 10.0.3.0/24", "#00A4A6",
                badge_color="#147EBA", badge_lock="closed", fill="#E9F4FA", lw=0.9, title_color="#147EBA", fontsize=8.9)
 
     # Auto Scaling Group spanning Private Subnet 1 and Private Subnet 2
@@ -180,11 +180,15 @@ def build_diagram(out_paths):
     draw_icon(ax, 10.94, 4.30, "#ED7100", "box", "EC2", "Predictor Node B (t3.micro)", "i-0f93ce5ed43e3753a · LightGBM", fontsize=8.0)
 
     # Batch Training EC2 + Encrypted EBS inside Security Group in Private Subnet 1
-    draw_group(ax, 3.28, 1.54, 3.24, 1.58, "Lab Instance SG (SSM Only · No SSH)", "#DD344C",
-               fill="white", lw=1.3, center_title=True, fontsize=7.9, title_pad_y=0.10)
-    draw_icon(ax, 4.18, 2.38, "#ED7100", "box", "EC2", "Batch Trainer", "t3.medium (7d & 30d)", fontsize=8.0)
-    draw_icon(ax, 5.64, 2.38, "#248814", "box", "EBS", "Encrypted EBS", "30 GiB gp3", fontsize=8.0)
-    arrow(ax, [(4.46, 2.38), (5.36, 2.38)], color="#248814", lw=1.4)
+    draw_group(ax, 2.74, 1.10, 6.20, 1.66, "AWS Academy Lab VPC vpc-024f524657b7d7fd7 (separate, pre-provisioned)", "#248814",
+               badge_color="#248814", badge_symbol="VPC", lw=1.5, ls="--", fontsize=8.4)
+    draw_group(ax, 2.98, 1.20, 5.70, 1.12, "Lab Instance SG (SSM only · No SSH)", "#DD344C",
+               fill="white", lw=1.3, center_title=True, fontsize=7.6, title_pad_y=0.08)
+    draw_icon(ax, 4.20, 1.68, "#ED7100", "box", "EC2", "", "", fontsize=7.6)
+    ax.text(4.20, 1.30, "Batch Trainer t3.medium", ha="center", va="center", fontsize=7.4, fontweight="bold", color="#232F3E")
+    draw_icon(ax, 6.90, 1.68, "#248814", "box", "EBS", "", "", fontsize=7.6)
+    ax.text(6.90, 1.30, "30 GiB gp3 (encrypted)", ha="center", va="center", fontsize=7.4, fontweight="bold", color="#232F3E")
+    arrow(ax, [(4.46, 1.68), (6.62, 1.68)], color="#248814", lw=1.4)
 
     # S3 Gateway VPC Endpoint on right border of VPC
     draw_icon(ax, 13.16, 4.02, "#8C4FFF", "circle", "VPCE", "S3 Gateway\nVPC Endpoint", fontsize=7.8)
@@ -212,8 +216,8 @@ def build_diagram(out_paths):
 
     # EC2 ASG & Batch Trainer -> S3 VPC Endpoint -> S3 Bucket
     arrow(ax, [(12.44, 4.18), (12.88, 4.06)], color="#248814", lw=1.7)
-    arrow(ax, [(6.52, 2.34), (13.16, 2.34), (13.16, 3.74)],
-          color="#248814", lw=1.6, label="Direct boto3 S3 I/O (Train / Score / Audit)", lx=9.85, ly=2.34)
+    arrow(ax, [(8.94, 1.86), (13.62, 1.86), (13.62, 4.10), (15.26, 4.20)],
+          color="#248814", lw=1.6, label="Batch train: boto3 S3 I/O (Lab IAM role)", lx=11.30, ly=1.86)
     arrow(ax, [(13.44, 4.06), (15.26, 4.28)],
           color="#248814", lw=1.8, label="Private S3\nRoute", lx=14.34, ly=4.44)
 
