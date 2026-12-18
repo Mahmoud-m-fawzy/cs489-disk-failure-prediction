@@ -1,0 +1,26 @@
+{
+    "Type": "t3.medium",
+    "Zone": "us-east-1a",
+    "State": "running",
+    "Vpc": "vpc-024f524657b7d7fd7",
+    "Subnet": "subnet-0913513ae97974c80",
+    "Profile": "arn:aws:iam::851725168010:instance-profile/c235998a5926560l19058802t1w851725168010-IDEStack-18YZWNANPPPOQ-VSCodeInstanceProfile-FcwxXcWCOJQn",
+    "SecurityGroups": [
+        {
+            "GroupId": "sg-003fa8df0ea706144",
+            "GroupName": "Lab Instance SG"
+        }
+    ],
+    "Metadata": {
+        "State": "applied",
+        "HttpTokens": "required",
+        "HttpPutResponseHopLimit": 2,
+        "HttpEndpoint": "enabled",
+        "HttpProtocolIpv6": "disabled",
+        "InstanceMetadataTags": "disabled"
+    },
+    "Cpu": {
+        "CoreCount": 1,
+        "ThreadsPerCore": 2
+    }
+}

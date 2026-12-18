@@ -1,0 +1,8 @@
+{
+    "InstanceCreditSpecifications": [
+        {
+            "InstanceId": "i-009ce8ccbd59805ed",
+            "CpuCredits": "unlimited"
+        }
+    ]
+}

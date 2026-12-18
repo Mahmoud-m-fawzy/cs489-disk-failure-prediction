@@ -1,0 +1,590 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  CS489 Phase 2 (Project 7 / Team 53) - Disk Failure Prediction in Cloud Data
+  Centres Under Extreme Class Imbalance. Deploys a Multi-AZ Custom VPC,
+  Private S3 Bucket (SSE-S3, Versioning, Lifecycle), Application Load Balancer,
+  Auto Scaling Group of EC2 Inference Nodes (IMDSv2, Private Subnets, No SSH),
+  Serverless SMART Alert AWS Lambda Function, and CloudWatch Dashboard/Alarms.
+
+Parameters:
+  ProjectPrefix:
+    Type: String
+    Default: cs489-phase2
+    Description: Resource naming prefix.
+  DataBucketName:
+    Type: String
+    Description: Globally unique S3 bucket name for raw/, processed/, and results/ prefixes.
+  InstanceType:
+    Type: String
+    Default: t3.micro
+    AllowedValues:
+      - t3.micro
+      - t3.small
+      - t3.medium
+      - t2.micro
+    Description: EC2 instance type for the Auto Scaling inference tier (batch training ran on t3.medium).
+  LatestAmiId:
+    Type: "AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>"
+    Default: /aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64
+    Description: Official Amazon Linux 2023 x86_64 AMI resolved from SSM Parameter Store.
+  IamInstanceProfileName:
+    Type: String
+    Default: LabInstanceProfile
+    Description: Existing IAM Instance Profile (e.g., LabInstanceProfile in AWS Academy).
+  LambdaExecutionRoleArn:
+    Type: String
+    Default: NONE
+    Description: Existing IAM Role ARN for AWS Lambda (e.g., arn:aws:iam::<acct>:role/LabRole), or NONE to skip.
+
+Conditions:
+  HasLambdaRole: !Not [!Equals [!Ref LambdaExecutionRoleArn, "NONE"]]
+
+Resources:
+  # =========================================================================
+  # 1. Storage: Private Amazon S3 Bucket (Criterion B3)
+  # =========================================================================
+  ProjectDataBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Ref DataBucketName
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      VersioningConfiguration:
+        Status: Enabled
+      LifecycleConfiguration:
+        Rules:
+          - Id: ArchiveRawBackblazeZipsToStandardIA
+            Status: Enabled
+            Prefix: raw/
+            Transitions:
+              - StorageClass: STANDARD_IA
+                TransitionInDays: 30
+            NoncurrentVersionExpiration:
+              NoncurrentDays: 30
+      Tags:
+        - Key: Project
+          Value: CS489-Phase2-DiskFailurePrediction
+
+  # =========================================================================
+  # 2. Networking: Custom Multi-AZ VPC, Subnets, IGW, NAT, S3 Endpoint (B5)
+  # =========================================================================
+  ProjectVPC:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: 10.0.0.0/16
+      EnableDnsSupport: true
+      EnableDnsHostnames: true
+      Tags:
+        - Key: Name
+          Value: !Sub "${ProjectPrefix}-vpc"
+
+  InternetGateway:
+    Type: AWS::EC2::InternetGateway
+    Properties:
+      Tags:
+        - Key: Name
+          Value: !Sub "${ProjectPrefix}-igw"
+
+  VpcIgwAttachment:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties:
+      VpcId: !Ref ProjectVPC
+      InternetGatewayId: !Ref InternetGateway
+
+  PublicSubnet1:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref ProjectVPC
+      AvailabilityZone: !Sub "${AWS::Region}a"
+      CidrBlock: 10.0.0.0/24
+      MapPublicIpOnLaunch: true
+      Tags:
+        - Key: Name
+          Value: !Sub "${ProjectPrefix}-public-subnet-1a"
+
+  PublicSubnet2:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref ProjectVPC
+      AvailabilityZone: !Sub "${AWS::Region}b"
+      CidrBlock: 10.0.2.0/24
+      MapPublicIpOnLaunch: true
+      Tags:
+        - Key: Name
+          Value: !Sub "${ProjectPrefix}-public-subnet-2b"
+
+  PrivateSubnet1:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref ProjectVPC
+      AvailabilityZone: !Sub "${AWS::Region}a"
+      CidrBlock: 10.0.1.0/24
+      MapPublicIpOnLaunch: false
+      Tags:
+        - Key: Name
+          Value: !Sub "${ProjectPrefix}-private-subnet-1a"
+
+  PrivateSubnet2:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref ProjectVPC
+      AvailabilityZone: !Sub "${AWS::Region}b"
+      CidrBlock: 10.0.3.0/24
+      MapPublicIpOnLaunch: false
+      Tags:
+        - Key: Name
+          Value: !Sub "${ProjectPrefix}-private-subnet-2b"
+
+  PublicRouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref ProjectVPC
+      Tags:
+        - Key: Name
+          Value: !Sub "${ProjectPrefix}-public-rt"
+
+  PublicDefaultRoute:
+    Type: AWS::EC2::Route
+    DependsOn: VpcIgwAttachment
+    Properties:
+      RouteTableId: !Ref PublicRouteTable
+      DestinationCidrBlock: 0.0.0.0/0
+      GatewayId: !Ref InternetGateway
+
+  PublicSubnet1RtAssoc:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref PublicSubnet1
+      RouteTableId: !Ref PublicRouteTable
+
+  PublicSubnet2RtAssoc:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref PublicSubnet2
+      RouteTableId: !Ref PublicRouteTable
+
+  NatElasticIp:
+    Type: AWS::EC2::EIP
+    DependsOn: VpcIgwAttachment
+    Properties:
+      Domain: vpc
+
+  NatGateway:
+    Type: AWS::EC2::NatGateway
+    Properties:
+      AllocationId: !GetAtt NatElasticIp.AllocationId
+      SubnetId: !Ref PublicSubnet1
+      Tags:
+        - Key: Name
+          Value: !Sub "${ProjectPrefix}-nat-gw"
+
+  PrivateRouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref ProjectVPC
+      Tags:
+        - Key: Name
+          Value: !Sub "${ProjectPrefix}-private-rt"
+
+  PrivateDefaultRoute:
+    Type: AWS::EC2::Route
+    Properties:
+      RouteTableId: !Ref PrivateRouteTable
+      DestinationCidrBlock: 0.0.0.0/0
+      NatGatewayId: !Ref NatGateway
+
+  PrivateSubnet1RtAssoc:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref PrivateSubnet1
+      RouteTableId: !Ref PrivateRouteTable
+
+  PrivateSubnet2RtAssoc:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref PrivateSubnet2
+      RouteTableId: !Ref PrivateRouteTable
+
+  S3GatewayEndpoint:
+    Type: AWS::EC2::VPCEndpoint
+    Properties:
+      VpcId: !Ref ProjectVPC
+      VpcEndpointType: Gateway
+      ServiceName: !Sub "com.amazonaws.${AWS::Region}.s3"
+      RouteTableIds:
+        - !Ref PrivateRouteTable
+
+  # =========================================================================
+  # 3. Tight Security Groups - Zero SSH (0.0.0.0/0 prohibited; SSM only)
+  # =========================================================================
+  AlbSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Allow HTTP 80 from clients to Application Load Balancer only
+      VpcId: !Ref ProjectVPC
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 80
+          ToPort: 80
+          CidrIp: 0.0.0.0/0
+      Tags:
+        - Key: Name
+          Value: !Sub "${ProjectPrefix}-alb-sg"
+
+  Ec2AppSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Allow TCP 8080 exclusively from ALB Security Group (no SSH)
+      VpcId: !Ref ProjectVPC
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 8080
+          ToPort: 8080
+          SourceSecurityGroupId: !Ref AlbSecurityGroup
+      Tags:
+        - Key: Name
+          Value: !Sub "${ProjectPrefix}-ec2-app-sg"
+
+  # =========================================================================
+  # 4. Compute, ALB & Auto Scaling Group across 2 AZs (Criteria B2 & B6)
+  # =========================================================================
+  AppLoadBalancer:
+    Type: AWS::ElasticLoadBalancingV2::LoadBalancer
+    Properties:
+      Name: !Sub "${ProjectPrefix}-alb"
+      Scheme: internet-facing
+      Type: application
+      Subnets:
+        - !Ref PublicSubnet1
+        - !Ref PublicSubnet2
+      SecurityGroups:
+        - !Ref AlbSecurityGroup
+
+  AppTargetGroup:
+    Type: AWS::ElasticLoadBalancingV2::TargetGroup
+    Properties:
+      Name: !Sub "${ProjectPrefix}-tg"
+      VpcId: !Ref ProjectVPC
+      Port: 8080
+      Protocol: HTTP
+      TargetType: instance
+      HealthCheckPath: /health
+      HealthCheckIntervalSeconds: 15
+      HealthyThresholdCount: 2
+      UnhealthyThresholdCount: 3
+
+  AppHttpListener:
+    Type: AWS::ElasticLoadBalancingV2::Listener
+    Properties:
+      LoadBalancerArn: !Ref AppLoadBalancer
+      Port: 80
+      Protocol: HTTP
+      DefaultActions:
+        - Type: forward
+          TargetGroupArn: !Ref AppTargetGroup
+
+  AppLaunchTemplate:
+    Type: AWS::EC2::LaunchTemplate
+    Properties:
+      LaunchTemplateName: !Sub "${ProjectPrefix}-lt"
+      LaunchTemplateData:
+        ImageId: !Ref LatestAmiId
+        InstanceType: !Ref InstanceType
+        IamInstanceProfile:
+          Name: !Ref IamInstanceProfileName
+        SecurityGroupIds:
+          - !Ref Ec2AppSecurityGroup
+        MetadataOptions:
+          HttpEndpoint: enabled
+          HttpTokens: required
+          HttpPutResponseHopLimit: 2
+        BlockDeviceMappings:
+          - DeviceName: /dev/xvda
+            Ebs:
+              VolumeSize: 20
+              VolumeType: gp3
+              Encrypted: true
+        TagSpecifications:
+          - ResourceType: instance
+            Tags:
+              - Key: Name
+                Value: !Sub "${ProjectPrefix}-asg-predictor"
+        UserData:
+          Fn::Base64: !Sub |
+            #!/bin/bash
+            set -euxo pipefail
+            mkdir -p /opt/cs489
+            dnf install -y python3-boto3 || true
+
+            cat <<'PYEOF' > /opt/cs489/bootstrap.py
+            from http.server import BaseHTTPRequestHandler, HTTPServer
+            class H(BaseHTTPRequestHandler):
+                def do_GET(self):
+                    body = b'{"status":"bootstrapping"}\n'
+                    self.send_response(200)
+                    self.send_header("Content-Type", "application/json")
+                    self.send_header("Content-Length", str(len(body)))
+                    self.end_headers()
+                    self.wfile.write(body)
+            HTTPServer(("0.0.0.0", 8080), H).serve_forever()
+            PYEOF
+
+            python3 /opt/cs489/bootstrap.py &
+            BOOT_PID=$!
+
+            for i in $(seq 1 90); do
+              if aws s3 cp "s3://${ProjectDataBucket}/code/inference_app.py" /opt/cs489/inference_app.py --region "${AWS::Region}"; then
+                break
+              fi
+              sleep 5
+            done
+
+            kill "$BOOT_PID" || true
+            sleep 1
+
+            cat <<EOF > /etc/systemd/system/cs489-inference.service
+            [Unit]
+            Description=CS489 Phase 2 Disk Failure Prediction Service
+            After=network.target
+
+            [Service]
+            Type=simple
+            Environment=CS489_S3_BUCKET=${ProjectDataBucket}
+            Environment=AWS_REGION=${AWS::Region}
+            Environment=CS489_LOG_GROUP=/cs489/phase2/disk-failure-prediction
+            ExecStart=/usr/bin/python3 /opt/cs489/inference_app.py --port 8080
+            Restart=always
+            RestartSec=3
+
+            [Install]
+            WantedBy=multi-user.target
+            EOF
+
+            systemctl daemon-reload
+            systemctl enable --now cs489-inference.service
+
+  AppAutoScalingGroup:
+    Type: AWS::AutoScaling::AutoScalingGroup
+    DependsOn:
+      - PrivateDefaultRoute
+      - S3GatewayEndpoint
+    Properties:
+      AutoScalingGroupName: !Sub "${ProjectPrefix}-asg"
+      VPCZoneIdentifier:
+        - !Ref PrivateSubnet1
+        - !Ref PrivateSubnet2
+      LaunchTemplate:
+        LaunchTemplateId: !Ref AppLaunchTemplate
+        Version: !GetAtt AppLaunchTemplate.LatestVersionNumber
+      MinSize: "2"
+      DesiredCapacity: "2"
+      MaxSize: "4"
+      HealthCheckType: ELB
+      HealthCheckGracePeriod: 180
+      TargetGroupARNs:
+        - !Ref AppTargetGroup
+
+  CpuTargetTrackingPolicy:
+    Type: AWS::AutoScaling::ScalingPolicy
+    Properties:
+      AutoScalingGroupName: !Ref AppAutoScalingGroup
+      PolicyType: TargetTrackingScaling
+      TargetTrackingConfiguration:
+        PredefinedMetricSpecification:
+          PredefinedMetricType: ASGAverageCPUUtilization
+        TargetValue: 50.0
+
+  # =========================================================================
+  # 5. Serverless SMART Batch Alert Evaluator: AWS Lambda (Bonus C2)
+  # =========================================================================
+  SmartBatchAlertLambda:
+    Type: AWS::Lambda::Function
+    Condition: HasLambdaRole
+    Properties:
+      FunctionName: !Sub "${ProjectPrefix}-smart-alert-evaluator"
+      Runtime: python3.12
+      Handler: index.lambda_handler
+      Role: !Ref LambdaExecutionRoleArn
+      Timeout: 30
+      MemorySize: 256
+      Environment:
+        Variables:
+          CS489_S3_BUCKET: !Ref ProjectDataBucket
+      Code:
+        ZipFile: |
+          from datetime import datetime, timezone
+          import json, math, os, uuid, boto3
+
+          def parse_lgbm(text):
+              feats, trees, cur = [], [], None
+              for ln in text.splitlines():
+                  if ln.startswith("feature_names="):
+                      feats = ln.split("=", 1)[1].split()
+                  elif ln.startswith("Tree="):
+                      cur = {}; trees.append(cur)
+                  elif cur is not None and "=" in ln:
+                      k, v = ln.split("=", 1)
+                      if k in ("split_feature", "decision_type", "left_child", "right_child"):
+                          cur[k] = [int(x) for x in v.split()]
+                      elif k in ("threshold", "leaf_value"):
+                          cur[k] = [float(x) for x in v.split()]
+              return feats, trees
+
+          def score(feats, trees, rec):
+              row = [float("nan") if rec.get(f) in (None, "") else float(rec[f]) for f in feats]
+              tot = 0.0
+              for t in trees:
+                  n = 0
+                  sf, dt, th, lc, rc, lv = t["split_feature"], t["decision_type"], t["threshold"], t["left_child"], t["right_child"], t["leaf_value"]
+                  while n >= 0:
+                      v, d = row[sf[n]], dt[n]
+                      dl, mz = bool(d & 2), ((d >> 2) & 3) == 1
+                      left = ((0.0 <= th[n]) if mz else dl) if math.isnan(v) else (dl if (mz and v == 0.0) else (v <= th[n]))
+                      n = lc[n] if left else rc[n]
+                  tot += lv[-n - 1]
+              return 1.0 / (1.0 + math.exp(-tot)) if tot >= 0 else math.exp(tot) / (1.0 + math.exp(tot))
+
+          def lambda_handler(event, context):
+              bkt = event.get("bucket") or os.environ["CS489_S3_BUCKET"]
+              key = event.get("input_key", "raw/incoming/sample_smart_batch.json")
+              s3, cw = boto3.client("s3"), boto3.client("cloudwatch")
+              txt = s3.get_object(Bucket=bkt, Key="results/raw-7d/temporal_weighted.txt")["Body"].read().decode()
+              met = json.loads(s3.get_object(Bucket=bkt, Key="results/raw-7d/metrics.json")["Body"].read().decode())
+              thr = met["results"]["temporal_weighted"]["operating_points"]["0.001"]["threshold"]
+              feats, trees = parse_lgbm(txt)
+              batch = json.loads(s3.get_object(Bucket=bkt, Key=key)["Body"].read().decode())
+              items = batch.get("drives", batch) if isinstance(batch, dict) else batch
+              out, alerts = [], 0
+              for it in items:
+                  p = score(feats, trees, it.get("features", it))
+                  al = bool(p >= thr)
+                  alerts += int(al)
+                  out.append({"serial_number": it.get("serial_number", "UNKNOWN"), "risk_score_7d": round(p, 6), "threshold_01pct_fpr": round(thr, 6), "alert_triggered": al})
+              rid = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid.uuid4().hex[:6]
+              okey = f"results/lambda-alerts/{rid}.json"
+              rep = {"report_id": rid, "source": f"s3://{bkt}/{key}", "output": f"s3://{bkt}/{okey}", "total_drives": len(out), "alerts_triggered": alerts, "results": out}
+              s3.put_object(Bucket=bkt, Key=okey, Body=(json.dumps(rep, indent=2) + "\n").encode(), ContentType="application/json", ServerSideEncryption="AES256")
+              cw.put_metric_data(Namespace="CS489/DiskFailurePrediction", MetricData=[{"MetricName": "LambdaDrivesEvaluated", "Value": float(len(out)), "Unit": "Count"}, {"MetricName": "HighRiskDiskAlerts", "Value": float(alerts), "Unit": "Count"}])
+              print(json.dumps({"event": "lambda_scored", "report_id": rid, "alerts": alerts}))
+              return {"statusCode": 200, "body": rep}
+
+  # =========================================================================
+  # 6. Monitoring: CloudWatch Logs, Dashboard & Alarms (Criterion B7)
+  # =========================================================================
+  AppLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: /cs489/phase2/disk-failure-prediction
+      RetentionInDays: 14
+
+  HighCpuAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub "${ProjectPrefix}-asg-high-cpu-alarm"
+      AlarmDescription: Triggers when Auto Scaling Group average CPU exceeds 70%
+      Namespace: AWS/EC2
+      MetricName: CPUUtilization
+      Dimensions:
+        - Name: AutoScalingGroupName
+          Value: !Ref AppAutoScalingGroup
+      Statistic: Average
+      Period: 60
+      EvaluationPeriods: 2
+      Threshold: 70
+      ComparisonOperator: GreaterThanThreshold
+
+  UnhealthyHostAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub "${ProjectPrefix}-alb-unhealthy-host-alarm"
+      AlarmDescription: Triggers if any EC2 predictor target behind the ALB becomes unhealthy
+      Namespace: AWS/ApplicationELB
+      MetricName: UnHealthyHostCount
+      Dimensions:
+        - Name: TargetGroup
+          Value: !GetAtt AppTargetGroup.TargetGroupFullName
+        - Name: LoadBalancer
+          Value: !GetAtt AppLoadBalancer.LoadBalancerFullName
+      Statistic: Maximum
+      Period: 60
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+
+  MonitoringDashboard:
+    Type: AWS::CloudWatch::Dashboard
+    Properties:
+      DashboardName: !Sub "${ProjectPrefix}-DiskFailure-Dashboard"
+      DashboardBody: !Sub |
+        {
+          "widgets": [
+            {
+              "type": "metric",
+              "x": 0, "y": 0, "width": 12, "height": 6,
+              "properties": {
+                "title": "Auto Scaling Group EC2 CPU Utilization (%)",
+                "region": "${AWS::Region}",
+                "metrics": [
+                  [ "AWS/EC2", "CPUUtilization", "AutoScalingGroupName", "${AppAutoScalingGroup}" ]
+                ],
+                "period": 60,
+                "stat": "Average"
+              }
+            },
+            {
+              "type": "metric",
+              "x": 12, "y": 0, "width": 12, "height": 6,
+              "properties": {
+                "title": "Application Load Balancer Requests &Healthy Hosts",
+                "region": "${AWS::Region}",
+                "metrics": [
+                  [ "AWS/ApplicationELB", "RequestCount", "LoadBalancer", "${AppLoadBalancer.LoadBalancerFullName}", { "stat": "Sum" } ],
+                  [ "AWS/ApplicationELB", "HealthyHostCount", "TargetGroup", "${AppTargetGroup.TargetGroupFullName}", "LoadBalancer", "${AppLoadBalancer.LoadBalancerFullName}" ]
+                ],
+                "period": 60
+              }
+            },
+            {
+              "type": "metric",
+              "x": 0, "y": 6, "width": 24, "height": 6,
+              "properties": {
+                "title": "CS489 SMART Failure Predictions & High-Risk Alerts",
+                "region": "${AWS::Region}",
+                "metrics": [
+                  [ "CS489/DiskFailurePrediction", "PredictionsCount", { "stat": "Sum" } ],
+                  [ "CS489/DiskFailurePrediction", "HighRiskDiskAlerts", { "stat": "Sum" } ],
+                  [ "CS489/DiskFailurePrediction", "LambdaDrivesEvaluated", { "stat": "Sum" } ]
+                ],
+                "period": 60
+              }
+            }
+          ]
+        }
+
+Outputs:
+  AlbUrl:
+    Description: Live Application Load Balancer URL for Disk Failure Prediction Web UI & API
+    Value: !Sub "http://${AppLoadBalancer.DNSName}"
+  S3BucketName:
+    Description: Private encrypted S3 bucket storing raw/, processed/, and results/
+    Value: !Ref ProjectDataBucket
+  VpcId:
+    Description: Custom Multi-AZ VPC ID
+    Value: !Ref ProjectVPC
+  AutoScalingGroupName:
+    Description: Multi-AZ EC2 Auto Scaling Group Name
+    Value: !Ref AppAutoScalingGroup
+  CloudWatchDashboardName:
+    Description: CloudWatch Monitoring Dashboard
+    Value: !Ref MonitoringDashboard
+  LambdaFunctionName:
+    Condition: HasLambdaRole
+    Description: Serverless SMART Batch Alert Evaluator Lambda Function
+    Value: !Ref SmartBatchAlertLambda

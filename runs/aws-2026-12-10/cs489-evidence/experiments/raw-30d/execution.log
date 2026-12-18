@@ -1,0 +1,64 @@
+Thu Dec 10 17:08:43 UTC 2026
+Linux 6.18.65-133.194.amzn2023.x86_64 x86_64
+               total        used        free      shared  buff/cache   available
+Mem:            3835         312        3333           0         189        3311
+Swap:           6143         121        6022
+d27f2f5337001a03564bb7269c5699959c5c9fc886b2afdd1fc5a371b1b30064  prototype.py
+e337d7e8c31daec8a7eb40cc8f285414f6a60b85e740fa963d7b37ec74aadf91  requirements.txt
+Declared audited source gap: 2022-12-10. Its CSV starts with 2022-12-11, also present in the proper daily file.
+Read incoming/raw/data_Q1_2022.zip
+Read incoming/raw/data_Q1_2023.zip
+Read incoming/raw/data_Q2_2022.zip
+Read incoming/raw/data_Q2_2023.zip
+Read incoming/raw/data_Q3_2022.zip
+Read incoming/raw/data_Q3_2023.zip
+Skipping declared source gap file: data_Q4_2022/2022-12-10.csv
+Read incoming/raw/data_Q4_2022.zip
+Read incoming/raw/data_Q4_2023.zip
+Source snapshot days: 729; cohort snapshot days: 729
+Running 7-day Horizon
+Prepared train
+Prepared validation
+Prepared test
+train: 4,339,786 observations, 2,659 positives
+validation: 1,408,074 observations, 931 positives
+test: 5,460,408 observations, 3,344 positives
+snapshot_unweighted: AP=0.008262
+snapshot_weighted: AP=0.076659
+temporal_unweighted: AP=0.011930
+temporal_weighted: AP=0.104959
+Running 30-day Horizon
+Prepared train
+Prepared validation
+Prepared test
+train: 3,918,909 observations, 10,532 positives
+validation: 731,613 observations, 2,360 positives
+test: 5,053,461 observations, 13,648 positives
+snapshot_unweighted: AP=0.077592
+snapshot_weighted: AP=0.130373
+temporal_unweighted: AP=0.071146
+temporal_weighted: AP=0.171378
+	Command being timed: ".venv/bin/python -u prototype.py incoming/raw/data_Q1_2022.zip incoming/raw/data_Q1_2023.zip incoming/raw/data_Q2_2022.zip incoming/raw/data_Q2_2023.zip incoming/raw/data_Q3_2022.zip incoming/raw/data_Q3_2023.zip incoming/raw/data_Q4_2022.zip incoming/raw/data_Q4_2023.zip --both-horizons --source-gap 2022-12-10 --threads 2 --output runs/audited"
+	User time (seconds): 1939.20
+	System time (seconds): 40.82
+	Percent of CPU this job got: 112%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 29:18.64
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 3542420
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 145121
+	Minor (reclaiming a frame) page faults: 8725028
+	Voluntary context switches: 34518
+	Involuntary context switches: 87066
+	Swaps: 0
+	File system inputs: 29360584
+	File system outputs: 589000
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+2026-12-10T17:38:02Z benchmark exit=0

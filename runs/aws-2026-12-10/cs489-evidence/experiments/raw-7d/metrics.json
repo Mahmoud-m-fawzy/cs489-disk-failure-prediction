@@ -1,0 +1,408 @@
+{
+  "started_utc": "2026-12-10T17:08:46.953324+00:00",
+  "mode": "raw",
+  "horizon_days": 7,
+  "models": [
+    "ST4000DM000"
+  ],
+  "held_out_model": null,
+  "split_periods": {
+    "train": [
+      "2022-01-01",
+      "2022-08-31"
+    ],
+    "validation": [
+      "2022-10-01",
+      "2022-12-31"
+    ],
+    "test": [
+      "2023-02-01",
+      "2023-12-31"
+    ]
+  },
+  "seed": 42,
+  "settings": {
+    "n_estimators": 100,
+    "num_leaves": 31,
+    "learning_rate": 0.05,
+    "random_state": 42,
+    "n_jobs": 2,
+    "verbosity": -1,
+    "deterministic": true,
+    "force_col_wise": true
+  },
+  "input_archives": [
+    {
+      "name": "data_Q1_2022.zip",
+      "bytes": 1064968390,
+      "sha256": "ec32f53fe86e5d03abf1b719e4cd258cba709eed0f0b552e96bf0da31bcfe0e2"
+    },
+    {
+      "name": "data_Q1_2023.zip",
+      "bytes": 819095135,
+      "sha256": "d7d01c961bd1a956f36e383aabb901f97f6046e9213177800ddbc0c6241ff0d6"
+    },
+    {
+      "name": "data_Q2_2022.zip",
+      "bytes": 1103613198,
+      "sha256": "3bb99d706eefb1e75796583822477f99919cc1f76ce651c6171ebc04f6c1b0ca"
+    },
+    {
+      "name": "data_Q2_2023.zip",
+      "bytes": 859566204,
+      "sha256": "cd43df47416fed6d358da090b3cab8f96dfbb7bcba70ea983d43b663005462f3"
+    },
+    {
+      "name": "data_Q3_2022.zip",
+      "bytes": 792884358,
+      "sha256": "2fc497f65a95b76777fb6680cf88a8c261116b30e70aa25eef45e81208293888"
+    },
+    {
+      "name": "data_Q3_2023.zip",
+      "bytes": 983387372,
+      "sha256": "340666d789b7f5941a4389b53ff9a795af92f4ccf2e65ab0e1752c741230d8f6"
+    },
+    {
+      "name": "data_Q4_2022.zip",
+      "bytes": 821370492,
+      "sha256": "d89203d0906ca13860988e66320812f004eddb7afe816060849de9fbf2517ea1"
+    },
+    {
+      "name": "data_Q4_2023.zip",
+      "bytes": 1010626705,
+      "sha256": "57bc4b5a981a6500362e074e8ded121b31154b6dce51e0f2f21dab9d2b854164"
+    }
+  ],
+  "system": "Linux-6.18.65-133.194.amzn2023.x86_64-x86_64-with-glibc2.34",
+  "python": "3.12.16",
+  "logical_cpu_count": 2,
+  "ram_bytes": 4022136832,
+  "versions": {
+    "lightgbm": "4.7.0",
+    "numpy": "2.4.4",
+    "pandas": "3.0.3",
+    "psutil": "7.2.2",
+    "scikit-learn": "1.8.0"
+  },
+  "partitions": {
+    "train": {
+      "rows": 4339786,
+      "positive_rows": 2659,
+      "drives": 18694,
+      "positive_drives": 397
+    },
+    "validation": {
+      "rows": 1408074,
+      "positive_rows": 931,
+      "drives": 18409,
+      "positive_drives": 153
+    },
+    "test": {
+      "rows": 5460408,
+      "positive_rows": 3344,
+      "drives": 18175,
+      "positive_drives": 488
+    }
+  },
+  "train_validation_drive_overlap": 18212,
+  "train_test_drive_overlap": 17988,
+  "source_snapshot_days": 729,
+  "missing_source_dates": [
+    "2022-12-10"
+  ],
+  "cohort_snapshot_days": 729,
+  "raw_ingestion_seconds": 997.4106092900001,
+  "ingestion_shared": true,
+  "preprocessing_seconds": 13.052688572999614,
+  "job_seconds": 374.1696964829998,
+  "results": {
+    "snapshot_unweighted": {
+      "average_precision": 0.008262462252434074,
+      "roc_auc": 0.46703071068432706,
+      "operating_points": {
+        "0.0001": {
+          "threshold": null,
+          "validation_fpr": 0.0,
+          "test_fpr": 0.0,
+          "false_alerts_per_10000_healthy_drive_days": 0.0,
+          "test_recall": 0.0,
+          "test_precision": null,
+          "test_f1": 0.0,
+          "true_positives": 0,
+          "false_positives": 0,
+          "mean_alerts_per_observed_day": 0.0,
+          "eligible_failed_drives": 488,
+          "warned_drives": 0,
+          "eligible_failure_detection_fraction": 0.0,
+          "median_first_warning_days": null
+        },
+        "0.001": {
+          "threshold": 0.9999999999999949,
+          "validation_fpr": 0.000970050662939019,
+          "test_fpr": 0.0018506288363119802,
+          "false_alerts_per_10000_healthy_drive_days": 18.5062883631198,
+          "test_recall": 0.10376794258373205,
+          "test_precision": 0.03321845682557917,
+          "test_f1": 0.050326323422770124,
+          "true_positives": 347,
+          "false_positives": 10099,
+          "mean_alerts_per_observed_day": 31.94495412844037,
+          "eligible_failed_drives": 488,
+          "warned_drives": 80,
+          "eligible_failure_detection_fraction": 0.16393442622950818,
+          "median_first_warning_days": 6.0
+        },
+        "0.01": {
+          "threshold": 0.0021013001545320984,
+          "validation_fpr": 0.009996851776969363,
+          "test_fpr": 0.0040569434406486716,
+          "false_alerts_per_10000_healthy_drive_days": 40.569434406486714,
+          "test_recall": 0.20873205741626794,
+          "test_precision": 0.030564434908262907,
+          "test_f1": 0.05332111072915473,
+          "true_positives": 698,
+          "false_positives": 22139,
+          "mean_alerts_per_observed_day": 69.83792048929664,
+          "eligible_failed_drives": 488,
+          "warned_drives": 146,
+          "eligible_failure_detection_fraction": 0.29918032786885246,
+          "median_first_warning_days": 7.0
+        }
+      },
+      "training_seconds": 19.422501715999715,
+      "scoring_seconds": 13.028459465000196,
+      "feature_columns": [
+        "smart_5_raw",
+        "smart_9_raw",
+        "smart_187_raw",
+        "smart_188_raw",
+        "smart_194_raw",
+        "smart_197_raw",
+        "smart_198_raw"
+      ]
+    },
+    "snapshot_weighted": {
+      "average_precision": 0.07665944616911748,
+      "roc_auc": 0.8042465696284343,
+      "operating_points": {
+        "0.0001": {
+          "threshold": 0.9912455268422137,
+          "validation_fpr": 8.456851933314525e-05,
+          "test_fpr": 6.468679861551927e-05,
+          "false_alerts_per_10000_healthy_drive_days": 0.6468679861551926,
+          "test_recall": 0.05233253588516747,
+          "test_precision": 0.3314393939393939,
+          "test_f1": 0.09039256198347108,
+          "true_positives": 175,
+          "false_positives": 353,
+          "mean_alerts_per_observed_day": 1.614678899082569,
+          "eligible_failed_drives": 488,
+          "warned_drives": 41,
+          "eligible_failure_detection_fraction": 0.08401639344262295,
+          "median_first_warning_days": 4.0
+        },
+        "0.001": {
+          "threshold": 0.9852519363882598,
+          "validation_fpr": 0.0009316750323172556,
+          "test_fpr": 0.0007267644286378169,
+          "false_alerts_per_10000_healthy_drive_days": 7.26764428637817,
+          "test_recall": 0.17822966507177032,
+          "test_precision": 0.13064445418676018,
+          "test_f1": 0.15077156589931698,
+          "true_positives": 596,
+          "false_positives": 3966,
+          "mean_alerts_per_observed_day": 13.951070336391437,
+          "eligible_failed_drives": 488,
+          "warned_drives": 132,
+          "eligible_failure_detection_fraction": 0.27049180327868855,
+          "median_first_warning_days": 6.0
+        },
+        "0.01": {
+          "threshold": 0.773165031080085,
+          "validation_fpr": 0.009998273096622021,
+          "test_fpr": 0.005613458079289523,
+          "false_alerts_per_10000_healthy_drive_days": 56.13458079289523,
+          "test_recall": 0.4605263157894737,
+          "test_precision": 0.04786622323065925,
+          "test_f1": 0.08671903595461328,
+          "true_positives": 1540,
+          "false_positives": 30633,
+          "mean_alerts_per_observed_day": 98.38837920489297,
+          "eligible_failed_drives": 488,
+          "warned_drives": 267,
+          "eligible_failure_detection_fraction": 0.5471311475409836,
+          "median_first_warning_days": 7.0
+        }
+      },
+      "training_seconds": 24.96348544599914,
+      "scoring_seconds": 15.314155322999795,
+      "feature_columns": [
+        "smart_5_raw",
+        "smart_9_raw",
+        "smart_187_raw",
+        "smart_188_raw",
+        "smart_194_raw",
+        "smart_197_raw",
+        "smart_198_raw"
+      ]
+    },
+    "temporal_unweighted": {
+      "average_precision": 0.011929687683036405,
+      "roc_auc": 0.5231856842541798,
+      "operating_points": {
+        "0.0001": {
+          "threshold": null,
+          "validation_fpr": 0.0,
+          "test_fpr": 0.0,
+          "false_alerts_per_10000_healthy_drive_days": 0.0,
+          "test_recall": 0.0,
+          "test_precision": null,
+          "test_f1": 0.0,
+          "true_positives": 0,
+          "false_positives": 0,
+          "mean_alerts_per_observed_day": 0.0,
+          "eligible_failed_drives": 488,
+          "warned_drives": 0,
+          "eligible_failure_detection_fraction": 0.0,
+          "median_first_warning_days": null
+        },
+        "0.001": {
+          "threshold": 0.5006206128956988,
+          "validation_fpr": 0.000999898375644835,
+          "test_fpr": 0.005297170786342253,
+          "false_alerts_per_10000_healthy_drive_days": 52.97170786342253,
+          "test_recall": 0.15221291866028708,
+          "test_precision": 0.017303508294805547,
+          "test_f1": 0.031074481074481075,
+          "true_positives": 509,
+          "false_positives": 28907,
+          "mean_alerts_per_observed_day": 89.9571865443425,
+          "eligible_failed_drives": 488,
+          "warned_drives": 140,
+          "eligible_failure_detection_fraction": 0.28688524590163933,
+          "median_first_warning_days": 6.0
+        },
+        "0.01": {
+          "threshold": 0.01925356465642229,
+          "validation_fpr": 0.007692181960184573,
+          "test_fpr": 0.008534992442822733,
+          "false_alerts_per_10000_healthy_drive_days": 85.34992442822734,
+          "test_recall": 0.19946172248803828,
+          "test_precision": 0.014118493745105095,
+          "test_f1": 0.02637041137051021,
+          "true_positives": 667,
+          "false_positives": 46576,
+          "mean_alerts_per_observed_day": 144.47400611620796,
+          "eligible_failed_drives": 488,
+          "warned_drives": 173,
+          "eligible_failure_detection_fraction": 0.35450819672131145,
+          "median_first_warning_days": 6.0
+        }
+      },
+      "training_seconds": 25.75060184999984,
+      "scoring_seconds": 13.55261308900026,
+      "feature_columns": [
+        "smart_5_raw",
+        "smart_9_raw",
+        "smart_187_raw",
+        "smart_188_raw",
+        "smart_194_raw",
+        "smart_197_raw",
+        "smart_198_raw",
+        "smart_5_raw_delta_1d",
+        "smart_9_raw_delta_1d",
+        "smart_187_raw_delta_1d",
+        "smart_188_raw_delta_1d",
+        "smart_194_raw_delta_1d",
+        "smart_197_raw_delta_1d",
+        "smart_198_raw_delta_1d",
+        "smart_5_raw_delta_7d",
+        "smart_9_raw_delta_7d",
+        "smart_187_raw_delta_7d",
+        "smart_188_raw_delta_7d",
+        "smart_194_raw_delta_7d",
+        "smart_197_raw_delta_7d",
+        "smart_198_raw_delta_7d"
+      ]
+    },
+    "temporal_weighted": {
+      "average_precision": 0.10495861838312558,
+      "roc_auc": 0.8300881933637105,
+      "operating_points": {
+        "0.0001": {
+          "threshold": 0.9899540776755772,
+          "validation_fpr": 9.593907655440847e-05,
+          "test_fpr": 9.602232995618157e-05,
+          "false_alerts_per_10000_healthy_drive_days": 0.9602232995618156,
+          "test_recall": 0.08462918660287082,
+          "test_precision": 0.3506815365551425,
+          "test_f1": 0.136352686099735,
+          "true_positives": 283,
+          "false_positives": 524,
+          "mean_alerts_per_observed_day": 2.467889908256881,
+          "eligible_failed_drives": 488,
+          "warned_drives": 74,
+          "eligible_failure_detection_fraction": 0.15163934426229508,
+          "median_first_warning_days": 5.0
+        },
+        "0.001": {
+          "threshold": 0.9822789733931439,
+          "validation_fpr": 0.0009977663961658481,
+          "test_fpr": 0.000647051234876483,
+          "false_alerts_per_10000_healthy_drive_days": 6.470512348764831,
+          "test_recall": 0.2565789473684211,
+          "test_precision": 0.19548872180451127,
+          "test_f1": 0.22190611664295876,
+          "true_positives": 858,
+          "false_positives": 3531,
+          "mean_alerts_per_observed_day": 13.422018348623853,
+          "eligible_failed_drives": 488,
+          "warned_drives": 181,
+          "eligible_failure_detection_fraction": 0.3709016393442623,
+          "median_first_warning_days": 7.0
+        },
+        "0.01": {
+          "threshold": 0.767467203572457,
+          "validation_fpr": 0.009976242642005823,
+          "test_fpr": 0.00604134384350266,
+          "false_alerts_per_10000_healthy_drive_days": 60.4134384350266,
+          "test_recall": 0.5418660287081339,
+          "test_precision": 0.05209890741805635,
+          "test_f1": 0.09505823103556815,
+          "true_positives": 1812,
+          "false_positives": 32968,
+          "mean_alerts_per_observed_day": 106.36085626911316,
+          "eligible_failed_drives": 488,
+          "warned_drives": 322,
+          "eligible_failure_detection_fraction": 0.6598360655737705,
+          "median_first_warning_days": 7.0
+        }
+      },
+      "training_seconds": 34.61593506000008,
+      "scoring_seconds": 18.703700776000005,
+      "feature_columns": [
+        "smart_5_raw",
+        "smart_9_raw",
+        "smart_187_raw",
+        "smart_188_raw",
+        "smart_194_raw",
+        "smart_197_raw",
+        "smart_198_raw",
+        "smart_5_raw_delta_1d",
+        "smart_9_raw_delta_1d",
+        "smart_187_raw_delta_1d",
+        "smart_188_raw_delta_1d",
+        "smart_194_raw_delta_1d",
+        "smart_197_raw_delta_1d",
+        "smart_198_raw_delta_1d",
+        "smart_5_raw_delta_7d",
+        "smart_9_raw_delta_7d",
+        "smart_187_raw_delta_7d",
+        "smart_188_raw_delta_7d",
+        "smart_194_raw_delta_7d",
+        "smart_197_raw_delta_7d",
+        "smart_198_raw_delta_7d"
+      ]
+    }
+  }
+}
