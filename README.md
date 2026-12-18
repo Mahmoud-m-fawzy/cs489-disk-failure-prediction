@@ -19,10 +19,10 @@ We isolate **past-only temporal SMART lag deltas** (`1-day` and `7-day` exact di
 | **7d Snapshot + Weighted** | 7.67% | 17.82% | 0.073% | 132 / 488 (27.0%) | 40.3 s | $0.00047 |
 | **7d Temporal Unweighted** | 1.19% | 15.22% | 0.530% *(exceeded)* | 140 / 488 (28.7%) | 39.3 s | $0.00046 |
 | **7d Proposed (Temporal + W)** | **10.50% (12.7×)** | **25.66% (2.47×)** | **0.065% (passed)** | **181 / 488 (37.1%, 7d lead)** | **53.3 s** | **$0.00062** |
-| **30d Snapshot (Baseline)** | 7.76% | 14.54% | 0.211% *(exceeded)* | 81 / 447 (18.1%) | 30.7 s | $0.00036 |
-| **30d Snapshot + Weighted** | 9.67% | 7.19% | 0.072% | 62 / 447 (13.9%) | 36.1 s | $0.00042 |
-| **30d Temporal Unweighted** | 10.57% | 12.93% | 0.097% | 91 / 447 (20.4%) | 40.3 s | $0.00047 |
-| **30d Proposed (Temporal + W)** | **17.14% (2.21×)** | **15.15% (1.04×)** | **0.074% (passed)** | **118 / 447 (26.4%)** | **46.8 s** | **$0.00054** |
+| **30d Snapshot (Baseline)** | 7.76% | 14.54% | 0.158% *(exceeded)* | 163 / 489 (33.3%) | 26.2 s | $0.00030 |
+| **30d Snapshot + Weighted** | 13.04% | 12.28% | 0.072% | 148 / 489 (30.3%) | 36.5 s | $0.00042 |
+| **30d Temporal Unweighted** | 7.11% | 12.86% | 0.139% *(exceeded)* | 163 / 489 (33.3%) | 35.0 s | $0.00041 |
+| **30d Proposed (Temporal + W)** | **17.14% (2.21×)** | **15.15% (1.04×)** | **0.074% (passed)** | **199 / 489 (40.7%)** | **46.0 s** | **$0.00053** |
 
 ---
 
@@ -54,10 +54,11 @@ We isolate **past-only temporal SMART lag deltas** (`1-day` and `7-day` exact di
 | `cloudformation.yaml` | Full-stack AWS CloudFormation template (VPC, Subnets, NAT, S3 VPCE, S3, ALB, ASG, Lambda, CloudWatch) |
 | `deploy_aws_demo.sh` | One-command AWS CloudShell deployment & live verification script (AWS Academy compatible) |
 | `aws_architecture.drawio` / `.png` | Official AWS Architecture Diagram |
-| `CS489_Phase2_IEEE_Report.docx` | Final IEEE technical report with embedded figures and cloud evidence appendix |
-| `CS489_Phase2_Presentation.pptx` | 11-slide widescreen presentation deck with speaker notes |
-| `CS489_Rubric_Sheet_Team53_Filled.docx` | Printable rubric pre-filled with Team #53 / Project #7 member details |
+| `CS489_Phase2_IEEE_Report.docx` / `.pdf` | Final IEEE technical report with embedded figures and live Dec 18 + Dec 10 cloud evidence appendix |
+| `CS489_Phase2_Presentation.pptx` | 13-slide widescreen presentation deck with live AWS Console screenshots and speaker notes |
+| `CS489_Rubric_Sheet_Team53_Filled.docx` / `.pdf` | Printable rubric pre-filled with Team #53 / Project #7 member details |
 | `runs/aws-2026-12-10/cs489-evidence/` | Audited EC2 trained LightGBM `.txt` models, `metrics.json`, logs, and AWS resource configs |
+| `runs/aws-live-2026-12-18/` | Live deployed AWS Console screenshots (CloudFormation, VPC Map, Multi-AZ ASG, S3, Lambda, CloudWatch) |
 
 ---
 

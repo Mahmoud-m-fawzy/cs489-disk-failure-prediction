@@ -21,17 +21,23 @@ git push -u origin main
 
 ## الخطوة 2: ورق الطباعة والتسليم (Submission & Print)
 
-1. **اطبع ورقة الـ Rubric جاهزة ببياناتكم:**
-   - الملف: `CS489_Rubric_Sheet_Team53_Filled.docx`
+1. **اطبع ورقة الـ Rubric جاهزة ببياناتكم (معاك نسخة Word و PDF جاهزة للطباعة فوراً):**
+   - الملفات: `CS489_Rubric_Sheet_Team53_Filled.pdf` (أو `.docx`)
    - مكتوب فيه:
      - **Project Name:** `Disk Failure Prediction in Cloud Data Centres Under Extreme Class Imbalance`
      - **Project / Topic Number:** `7` — **Team Number:** `53`
      - `Ali Ahmed Nouraldahr Ibrahim Elsayed Alshawil` (`248971`)
      - `Mahmoud Mohamed Mahmoud Fawzy Ali` (`241805`)
 2. **ملفات التسليم (Deliverables قبل ديدلاين 19 ديسمبر):**
-   - التقرير النهائي: `CS489_Phase2_IEEE_Report.docx`
-   - العرض التقديمي: `CS489_Phase2_Presentation.pptx`
+   - التقرير النهائي: `CS489_Phase2_IEEE_Report.docx` و `CS489_Phase2_IEEE_Report.pdf`
+   - العرض التقديمي (13 سلايد فيها كل السكرين شوتس الحية): `CS489_Phase2_Presentation.pptx`
    - رسمة AWS الرسمية: `aws_architecture.drawio` و `aws_architecture.png`
+   - السكرين شوتس الحية المجمعة: فولدر `runs/aws-live-2026-12-18/`
+
+> **تنبيه مهم جداً وقت عرض الـ Live ALB URL:** المتصفح Chrome على جهازك عمل block لروابط HTTP العادية لـ `*.elb.amazonaws.com` (`net::ERR_BLOCKED_BY_CLIENT` بسبب extension/antivirus أو سياسة HTTPS-first). لو فتح معاك رسالة blocked قدام المعيد:
+> - جرب تعطيل الـ ad-blocker مؤقتاً أو افتح الرابط في **Firefox / Incognito** أو على الموبايل، **أو** وريه الـ API شغال لايف فوراً من PowerShell بالأمر:
+>   `curl.exe -s http://cs489-phase2-alb-1517541096.us-east-1.elb.amazonaws.com/health`
+>   أو `python load_test.py http://cs489-phase2-alb-1517541096.us-east-1.elb.amazonaws.com --requests 20 --concurrency 2`!
 
 ---
 

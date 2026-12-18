@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+﻿#!/usr/bin/env python3
 """
 Builds CS489_Phase2_Presentation.pptx (16:9 widescreen, 11 slides + speaker notes)
 with embedded AWS architecture diagram, EC2 benchmark plots, and AWS evidence.
@@ -30,7 +30,7 @@ def set_bg(slide, color):
     fill.fore_color.rgb = color
 
 
-def add_header(slide, prs, title_text, tag_text, slide_num, total_slides=11):
+def add_header(slide, prs, title_text, tag_text, slide_num, total_slides=13):
     set_bg(slide, LIGHT_BG)
     bar = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0), Inches(0), prs.slide_width, Inches(0.88))
     bar.fill.solid()
@@ -329,7 +329,7 @@ def main():
         "EC2 Batch Compute & Multi-AZ Scaling (B2, B6)",
         [
             ("Why EC2 t3.medium for Batch?", "2 vCPUs, 4 GiB RAM (+6 GiB swap) & 30 GiB gp3 EBS fit 11.2M filtered ST4000DM000 rows in 3.38 GiB peak RSS for just $0.0418/hr."),
-            ("Audited Batch Runtime", "997.4 s shared ingestion + 374.2 s (7d) + 372.4 s (30d) = 29 min 18.6 s total ($0.0204 compute). Idle instances stopped post-run."),
+            ("Audited Batch Runtime", "997.4 s shared ingestion + 374.2 s (7d) + 326.7 s (30d); 29 min 18.6 s total audited run ($0.0204 compute). Idle instances stopped post-run."),
             ("Multi-AZ ALB + Auto Scaling Group", "Launch Template (Amazon Linux 2023) spans us-east-1a & us-east-1b (Min 2, Desired 2, Max 4) with CPU Target Tracking at 50%."),
             ("Verified Load Distribution", "load_test.py dispatches concurrent predictions across both AZs (<25 ms p50 latency)."),
         ],
@@ -360,10 +360,10 @@ def main():
         ["7d Snapshot + Weighted", "7.67%", "17.82%", "0.073% (OK)", "132 / 488 (27.0%)", "40.3 s", "$0.00047"],
         ["7d Temporal Unweighted", "1.19%", "15.22%", "0.530% (Exceeded)", "140 / 488 (28.7%)", "39.3 s", "$0.00046"],
         ["7d Proposed (Temporal + W)", "10.50% (12.7x)", "25.66% (2.47x)", "0.065% (Passed)", "181 / 488 (37.1%)", "53.3 s", "$0.00062"],
-        ["30d Snapshot (Baseline)", "7.76%", "14.54%", "0.211% (Exceeded)", "81 / 447 (18.1%)", "30.7 s", "$0.00036"],
-        ["30d Snapshot + Weighted", "9.67%", "7.19%", "0.072% (OK)", "62 / 447 (13.9%)", "36.1 s", "$0.00042"],
-        ["30d Temporal Unweighted", "10.57%", "12.93%", "0.097% (OK)", "91 / 447 (20.4%)", "40.3 s", "$0.00047"],
-        ["30d Proposed (Temporal + W)", "17.14% (2.21x)", "15.15% (1.04x)", "0.074% (Passed)", "118 / 447 (26.4%)", "46.8 s", "$0.00054"],
+        ["30d Snapshot (Baseline)", "7.76%", "14.54%", "0.158% (Exceeded)", "163 / 489 (33.3%)", "26.2 s", "$0.00030"],
+        ["30d Snapshot + Weighted", "13.04%", "12.28%", "0.072% (OK)", "148 / 489 (30.3%)", "36.5 s", "$0.00042"],
+        ["30d Temporal Unweighted", "7.11%", "12.86%", "0.139% (Exceeded)", "163 / 489 (33.3%)", "35.0 s", "$0.00041"],
+        ["30d Proposed (Temporal + W)", "17.14% (2.21x)", "15.15% (1.04x)", "0.074% (Passed)", "199 / 489 (40.7%)", "46.0 s", "$0.00053"],
     ]
     tbl_shape = s8.shapes.add_table(len(rows_data), 7, Inches(0.45), Inches(1.15), Inches(12.43), Inches(4.55))
     tbl = tbl_shape.table
@@ -422,43 +422,80 @@ def main():
     add_notes(s9, "Explain the left and right plots: note how ranking AP improves at both horizons, while operational recall improvement at 0.1% FPR is strongest on the urgent 7-day horizon where rapid SMART spikes precede failure.")
 
     # -------------------------------------------------------------------------
-    # SLIDE 10: Verified AWS Console & CloudWatch Evidence (B2, B3, B7)
+    # SLIDE 10: Live AWS Deployment Evidence (1/2): CFN, VPC Map, Multi-AZ ASG
     # -------------------------------------------------------------------------
+    live_dir = root / "runs/aws-live-2026-12-18"
     s10 = prs.slides.add_slide(blank)
-    add_header(s10, prs, "Verified AWS Console & CloudWatch Execution Evidence", "B2 · B3 · B7", 10)
-    s10.shapes.add_picture(str(report_work / "aws-ec2-2026-12-10.png"), Inches(0.45), Inches(1.15), width=Inches(6.1))
-    s10.shapes.add_picture(str(report_work / "aws-s3-raw-2026-12-10.png"), Inches(6.78), Inches(1.15), width=Inches(6.1))
-    s10.shapes.add_picture(str(report_work / "aws-ec2-usage-2026-12-10.png"), Inches(2.9), Inches(4.15), width=Inches(7.5))
-    add_notes(s10, "Show our dated Dec 10 AWS Console screenshots: EC2 t3.medium running in us-east-1a, private encrypted S3 bucket holding the 8 raw Backblaze archives, and CloudWatch 5-minute CPUUtilization reaching 99.95% during LightGBM fitting.")
+    add_header(s10, prs, "Live AWS Console Evidence (1/2): IaC, VPC & Multi-AZ ASG", "B5 · B6 · Bonus C3", 10)
+    s10.shapes.add_picture(str(live_dir / "aws_cfn_stack.png"), Inches(0.38), Inches(1.12), width=Inches(6.22))
+    s10.shapes.add_picture(str(live_dir / "aws_vpc_map.png"), Inches(6.73), Inches(1.12), width=Inches(6.22))
+    s10.shapes.add_picture(str(live_dir / "aws_asg_instances.png"), Inches(3.25), Inches(4.24), width=Inches(6.83))
+    c10 = s10.shapes.add_textbox(Inches(0.5), Inches(6.82), Inches(12.3), Inches(0.3))
+    p10 = c10.text_frame.paragraphs[0]
+    p10.alignment = PP_ALIGN.CENTER
+    r10 = p10.add_run()
+    r10.text = "Top-Left: cs489-phase2-stack CREATE_COMPLETE   |   Top-Right: VPC Resource Map (2 Pub + 2 Priv, IGW, NAT, S3 VPCE)   |   Bottom: ASG 2/2 Healthy (1a & 1b)"
+    r10.font.size = Pt(10)
+    r10.font.bold = True
+    r10.font.color.rgb = AWS_DARK
+    add_notes(s10, "Live Dec 18 screenshots from Account 8517-2516-8010 (us-east-1) proving our CloudFormation stack, custom Multi-AZ VPC Resource Map, and Auto Scaling Group spanning us-east-1a and us-east-1b.")
 
     # -------------------------------------------------------------------------
-    # SLIDE 11: Live AWS Demo Walkthrough, Limitations & Conclusion (D2)
+    # SLIDE 11: Live AWS Deployment Evidence (2/2): S3, Lambda & CloudWatch
     # -------------------------------------------------------------------------
     s11 = prs.slides.add_slide(blank)
-    add_header(s11, prs, "Live AWS Console Demo, Limitations & Conclusion", "Criterion D2", 11)
+    add_header(s11, prs, "Live AWS Console Evidence (2/2): S3, Lambda & CloudWatch", "B3 · B7 · Bonus C2", 11)
+    s11.shapes.add_picture(str(live_dir / "aws_s3_layout.png"), Inches(0.38), Inches(1.12), width=Inches(6.22))
+    s11.shapes.add_picture(str(live_dir / "aws_lambda.png"), Inches(6.73), Inches(1.12), width=Inches(6.22))
+    s11.shapes.add_picture(str(live_dir / "aws_cloudwatch_dashboard.png"), Inches(3.25), Inches(4.24), width=Inches(6.83))
+    c11 = s11.shapes.add_textbox(Inches(0.5), Inches(6.82), Inches(12.3), Inches(0.3))
+    p11 = c11.text_frame.paragraphs[0]
+    p11.alignment = PP_ALIGN.CENTER
+    r11 = p11.add_run()
+    r11.text = "Top-Left: Private S3 (code/, processed/, raw/, results/)   |   Top-Right: AWS Lambda smart-alert-evaluator   |   Bottom: CloudWatch Dashboard (46 req bursts, 2 healthy hosts)"
+    r11.font.size = Pt(10)
+    r11.font.bold = True
+    r11.font.color.rgb = AWS_DARK
+    add_notes(s11, "Live Dec 18 screenshots proving structured S3 prefixes, deployed serverless Lambda evaluator linked to CloudFormation, and real CloudWatch Dashboard graphs with ALB requests, healthy hosts, EC2 CPU, and custom SMART prediction metrics.")
+
+    # -------------------------------------------------------------------------
+    # SLIDE 12: Audited Dec 10 Batch EC2 Training Evidence (B2)
+    # -------------------------------------------------------------------------
+    s12 = prs.slides.add_slide(blank)
+    add_header(s12, prs, "Audited Dec 10 Batch EC2 Training & CloudWatch CPU", "Criterion B2", 12)
+    s12.shapes.add_picture(str(report_work / "aws-ec2-2026-12-10.png"), Inches(0.45), Inches(1.15), width=Inches(6.1))
+    s12.shapes.add_picture(str(report_work / "aws-s3-raw-2026-12-10.png"), Inches(6.78), Inches(1.15), width=Inches(6.1))
+    s12.shapes.add_picture(str(report_work / "aws-ec2-usage-2026-12-10.png"), Inches(2.9), Inches(4.15), width=Inches(7.5))
+    add_notes(s12, "Dated Dec 10 batch training evidence: EC2 t3.medium in us-east-1a, private S3 bucket storing the 8 raw Backblaze archives (7.46 GB), and CloudWatch 5-minute CPUUtilization reaching 99.95% during LightGBM fitting.")
+
+    # -------------------------------------------------------------------------
+    # SLIDE 13: Live Verification Results, Limitations & Conclusion (D2)
+    # -------------------------------------------------------------------------
+    s13 = prs.slides.add_slide(blank)
+    add_header(s13, prs, "Verified Live Multi-AZ API Proof, Limitations & Conclusion", "Criterion D2", 13)
     add_card(
-        s11, 0.5, 1.15, 6.1, 5.75,
-        "Live AWS Demonstration Checklist",
+        s13, 0.5, 1.15, 6.1, 5.75,
+        "Live AWS Verification Results (Dec 18, 2026)",
         [
-            ("1. CloudFormation & Multi-AZ VPC", "Inspect deployed stack cs489-phase2-stack, VPC 10.0.0.0/16, 2 public + 2 private subnets, NAT, and S3 VPC Endpoint."),
-            ("2. Multi-AZ ALB & Auto Scaling Web UI", "Open live ALB DNS URL; evaluate Healthy vs. Critical SMART presets across us-east-1a & us-east-1b EC2 instances."),
-            ("3. Private S3 Direct boto3 Audit", "Verify raw/, processed/, and results/live-predictions/ JSON objects written with SSE-S3 & Versioning."),
-            ("4. AWS Lambda & CloudWatch", "Trigger smart-alert-evaluator Lambda and inspect CloudWatch Dashboard, Logs & Alarms."),
+            ("Live ALB Endpoint", "http://cs489-phase2-alb-1517541096.us-east-1.elb.amazonaws.com"),
+            ("Even Multi-AZ Balancing", "load_test.py routed 14 req to us-east-1a (i-00cc49a7bb52eaee3) and 13 req to us-east-1b (i-0f93ce5ed43e3753a)."),
+            ("Critical Failure API Proof", "POST /api/predict scored 98.81% (CRITICAL ALERT @ 0.1% FPR) vs 2.53% Baseline (missed alert!)."),
+            ("Direct boto3 S3 Audit", "Written live to s3://cs489-phase2-diskpred-851725168010-us-east-1/results/live-predictions/2026-12-18/157ab725e8e4.json"),
         ],
         accent_color=AWS_ORANGE,
     )
     add_card(
-        s11, 6.85, 1.15, 5.98, 5.75,
-        "Limitations, Future Work & Reproducibility",
+        s13, 6.85, 1.15, 5.98, 5.75,
+        "Limitations, Future Work & Team Contributions",
         [
-            ("Honest Limitations", "Evaluated on a single hardware cohort (ST4000DM000) and seed 42; drives recur across chronological calendar windows."),
-            ("Future Extensions", "Cross-manufacturer zero-shot transfer (--holdout-model), multi-seed uncertainty intervals, and ECS Fargate batch containers."),
+            ("Honest Limitations", "Evaluated on a single hardware cohort (ST4000DM000) and seed 42; drives recur across calendar windows. AWS Academy requires re-running deploy_aws_demo.sh per session."),
+            ("Future Extensions", "Cross-model transfer (--holdout-model), multi-seed confidence intervals, ACM HTTPS listener, and ECS Fargate batch workers."),
             ("Team Contributions", "Mahmoud (241805): S3/boto3 pipeline, data audit, VPC & CloudFormation IaC · Ali (248971): LightGBM ablation, ALB/ASG app, Lambda & CloudWatch."),
             ("GitHub Repository", "github.com/Mahmoud-m-fawzy/cs489-disk-failure-prediction"),
         ],
         accent_color=GREEN,
     )
-    add_notes(s11, "Transition smoothly into our live AWS Console & ALB Web Dashboard demo, which is already open in our browser tabs.")
+    add_notes(s13, "Summarize verified live metrics, acknowledge limitations honestly, and transition to our open AWS Console tabs for the live Q&A.")
 
     out_path = root / "CS489_Phase2_Presentation.pptx"
     prs.save(out_path)
@@ -467,3 +504,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
