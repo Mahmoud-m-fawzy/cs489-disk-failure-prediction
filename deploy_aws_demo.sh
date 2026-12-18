@@ -56,10 +56,6 @@ aws cloudformation deploy \
 
 echo ""
 echo "=== [3/5] Populating S3 Layout (raw/, processed/, results/, code/) ==="
-aws s3 cp "$ROOT_DIR/inference_app.py" "s3://$BUCKET_NAME/code/inference_app.py" --region "$REGION"
-aws s3 cp "$ROOT_DIR/prototype.py" "s3://$BUCKET_NAME/code/prototype.py" --region "$REGION"
-aws s3 cp "$ROOT_DIR/lambda_handler.py" "s3://$BUCKET_NAME/code/lambda_handler.py" --region "$REGION"
-
 EVIDENCE_DIR="$ROOT_DIR/runs/aws-2026-12-10/cs489-evidence"
 for h in 7 30; do
   for f in metrics.json comparison.png execution.log snapshot_unweighted.txt snapshot_weighted.txt temporal_unweighted.txt temporal_weighted.txt; do
@@ -77,6 +73,11 @@ if [[ -d "$ROOT_DIR/runs/local-intact" ]]; then
     fi
   done
 fi
+
+# Upload application code last so EC2 ASG nodes start inference_app.py after models are ready in S3
+aws s3 cp "$ROOT_DIR/prototype.py" "s3://$BUCKET_NAME/code/prototype.py" --region "$REGION"
+aws s3 cp "$ROOT_DIR/lambda_handler.py" "s3://$BUCKET_NAME/code/lambda_handler.py" --region "$REGION"
+aws s3 cp "$ROOT_DIR/inference_app.py" "s3://$BUCKET_NAME/code/inference_app.py" --region "$REGION"
 
 cat <<'JSONEOF' > /tmp/sample_smart_batch.json
 {
@@ -134,12 +135,14 @@ ALB_URL=$(aws cloudformation describe-stacks --region "$REGION" --stack-name "$S
 echo ""
 echo "=== [5/5] Waiting for Multi-AZ Auto Scaling Targets & Running Live Load Check ==="
 for attempt in $(seq 1 36); do
-  if curl -fsS --max-time 4 "$ALB_URL/health" >/dev/null 2>&1; then
+  HEALTH_JSON=$(curl -fsS --max-time 4 "$ALB_URL/health" 2>/dev/null || true)
+  if echo "$HEALTH_JSON" | grep -q '"status": "healthy"'; then
+    echo "  ALB Target Health: $HEALTH_JSON"
     break
   fi
   sleep 5
 done
-python3 "$ROOT_DIR/load_test.py" "$ALB_URL" --requests 20 --concurrency 4 || true
+python3 "$ROOT_DIR/load_test.py" "$ALB_URL" --requests 24 --concurrency 4 || true
 
 echo ""
 echo "=============================================================================="
