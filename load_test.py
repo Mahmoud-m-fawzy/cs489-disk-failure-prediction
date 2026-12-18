@@ -42,12 +42,49 @@ def send_one(url: str) -> tuple[str, str, float]:
     return served.get("availability_zone", "?"), served.get("instance_id", "?"), dt_ms
 
 
+def send_stress(url: str) -> tuple[str, str, float]:
+    t0 = time.perf_counter()
+    req = urllib.request.Request(
+        url.rstrip("/") + "/api/stress",
+        data=b"{}",
+        method="POST",
+        headers={"Content-Type": "application/json"},
+    )
+    with urllib.request.urlopen(req, timeout=20) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+    dt_ms = (time.perf_counter() - t0) * 1000.0
+    served = data.get("served_by", {})
+    return served.get("availability_zone", "?"), served.get("instance_id", "?"), dt_ms
+
+
 def main():
-    parser = argparse.ArgumentParser(description="Verify Multi-AZ ALB routing and trigger ASG load")
+    parser = argparse.ArgumentParser(description="Verify Multi-AZ ALB routing and trigger ASG CPU scale-out")
     parser.add_argument("alb_url", help="Application Load Balancer base URL, e.g. http://cs489-alb-...amazonaws.com")
     parser.add_argument("--requests", type=int, default=100, help="Total requests to dispatch")
     parser.add_argument("--concurrency", type=int, default=16, help="Concurrent worker threads")
+    parser.add_argument("--stress-seconds", type=int, default=0,
+                        help="Sustained heavy LightGBM batch scoring duration (e.g. 180s) to push ASG CPU > 50%% and trigger scale-out (2 -> 4 instances)")
     args = parser.parse_args()
+
+    if args.stress_seconds > 0:
+        print(f"Running sustained ASG CPU stress test for {args.stress_seconds}s across {args.concurrency} workers...")
+        deadline = time.time() + args.stress_seconds
+        az_counts, inst_counts, total = Counter(), Counter(), 0
+        with ThreadPoolExecutor(max_workers=args.concurrency) as pool:
+            while time.time() < deadline:
+                futs = [pool.submit(send_stress, args.alb_url) for _ in range(args.concurrency)]
+                for f in as_completed(futs):
+                    try:
+                        az, inst, _ = f.result()
+                        az_counts[az] += 1
+                        inst_counts[inst] += 1
+                        total += 1
+                    except Exception:
+                        pass
+        print(f"Stress test complete: {total} heavy batches ({total * 2500:,} LightGBM tree inferences)")
+        print("Availability Zone distribution:", dict(az_counts))
+        print("EC2 Instance distribution:", dict(inst_counts))
+        return
 
     az_counts, inst_counts, latencies, failures = Counter(), Counter(), [], 0
     started = time.perf_counter()

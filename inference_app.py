@@ -494,6 +494,19 @@ def build_handler(registry: ModelRegistry, sink: CloudTelemetrySink, instance_in
                 sink.record_prediction(record)
                 self._send_json(200, record)
                 return
+            if self.path == "/api/stress":
+                # Executes 2,500 batch LightGBM tree evaluations per request to test ASG CPU Target Tracking (B6)
+                t0 = time.perf_counter()
+                sample = PRESETS["critical"]["features"]
+                for _ in range(2500):
+                    registry.models[(7, "temporal_weighted")].predict_proba(sample)
+                self._send_json(200, {
+                    "status": "stressed",
+                    "evaluations": 2500,
+                    "compute_ms": round((time.perf_counter() - t0) * 1000.0, 2),
+                    "served_by": instance_info,
+                })
+                return
             self._send_json(404, {"error": "Not found"})
 
         def log_message(self, fmt, *args):
